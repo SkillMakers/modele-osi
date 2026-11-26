@@ -1,0 +1,10 @@
+Trame capturée : 120 octets
+Couche 2, Ethernet : 14 octets  02:00:00:00:00:10 -> 02:00:00:00:00:01, type 0x0800
+Couche 3, IPv4     : 20 octets  192.168.1.10 -> 10.0.0.20, TTL 64, protocole 6
+Couche 4, TCP      : 32 octets  port 45158 -> port 80 (12 octets d'options)
+Couche 7, HTTP     : 54 octets
+    GET / HTTP/1.1\r\n
+    Host: 10.0.0.20\r\n
+    Connection: close\r\n
+    \r\n
+Total : 14 + 20 + 32 + 54 = 120 octets

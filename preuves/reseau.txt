@@ -1,0 +1,108 @@
+
+=== Configuration
+--- pc
+eth0@if3         UP             02:00:00:00:00:10 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+eth0@if3         UP             192.168.1.10/24 fe80::ff:fe00:10/64 
+--- routeur
+eth0@if4         UP             02:00:00:00:00:01 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+eth1@if5         UP             02:00:00:00:00:02 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+eth0@if4         UP             192.168.1.1/24 fe80::ff:fe00:1/64 
+eth1@if5         UP             10.0.0.1/24 fe80::ff:fe00:2/64 
+--- serveur
+eth0@if6         UP             02:00:00:00:00:20 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+eth0@if6         UP             10.0.0.20/24 fe80::ff:fe00:20/64 
+
+=== 1. Requête HTTP du PC vers le serveur, à travers le routeur
+$ bash http.sh 10.0.0.20 80 /
+requête envoyée : 54 octets
+HTTP/1.1 200 OK
+Date: Thu, 26 Nov 2026 23:45:16 GMT
+Connection: close
+Content-type: text/html
+Accept-Ranges: bytes
+Last-Modified: Thu, 26 Nov 2026 23:45:16 GMT
+ETag: "6b08c48c-1a"
+Content-Length: 26
+
+Bonjour depuis le serveur
+code retour : 0
+
+=== Table ARP du PC : l'adresse MAC de chaque voisin direct
+$ ip neigh (sur le PC)
+192.168.1.1 dev eth0 lladdr 02:00:00:00:00:01 REACHABLE 
+
+=== Capture côté PC (câble 1, interface eth0 du routeur)
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+23:45:16.288723 02:00:00:00:00:10 > 02:00:00:00:00:01, ethertype IPv4 (0x0800), length 120: (tos 0x0, ttl 64, id 30464, offset 0, flags [DF], proto TCP (6), length 106)
+    192.168.1.10.45158 > 10.0.0.20.80: Flags [P.], seq 2736810619:2736810673, ack 449867352, win 502, options [nop,nop,TS val 2909408054 ecr 2073196522], length 54: HTTP, length: 54
+	GET / HTTP/1.1
+	Host: 10.0.0.20
+	Connection: close
+	
+1 packet captured
+1 packet received by filter
+0 packets dropped by kernel
+
+=== Capture côté serveur (câble 2, interface eth1 du routeur)
+tcpdump: listening on eth1, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+23:45:16.288728 02:00:00:00:00:02 > 02:00:00:00:00:20, ethertype IPv4 (0x0800), length 120: (tos 0x0, ttl 63, id 30464, offset 0, flags [DF], proto TCP (6), length 106)
+    192.168.1.10.45158 > 10.0.0.20.80: Flags [P.], seq 2736810619:2736810673, ack 449867352, win 502, options [nop,nop,TS val 2909408054 ecr 2073196522], length 54: HTTP, length: 54
+	GET / HTTP/1.1
+	Host: 10.0.0.20
+	Connection: close
+	
+1 packet captured
+1 packet received by filter
+0 packets dropped by kernel
+
+=== La trame en octets (câble 1)
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+23:45:16.288721 IP 192.168.1.10.45158 > 10.0.0.20.80: Flags [P.], seq 2736810619:2736810673, ack 449867352, win 502, options [nop,nop,TS val 2909408054 ecr 2073196522], length 54: HTTP: GET / HTTP/1.1
+	0x0000:  0200 0000 0001 0200 0000 0010 0800 4500
+	0x0010:  006a 7700 4000 4006 f7c7 c0a8 010a 0a00
+	0x0020:  0014 b066 0050 a320 6a7b 1ad0 6e58 8018
+	0x0030:  01f6 cc22 0000 0101 080a ad6a 0b36 7b92
+	0x0040:  77ea 4745 5420 2f20 4854 5450 2f31 2e31
+	0x0050:  0d0a 486f 7374 3a20 3130 2e30 2e30 2e32
+	0x0060:  300d 0a43 6f6e 6e65 6374 696f 6e3a 2063
+	0x0070:  6c6f 7365 0d0a 0d0a
+1 packet captured
+1 packet received by filter
+0 packets dropped by kernel
+
+=== 2. Couche 7 : la page n'existe pas
+$ bash http.sh 10.0.0.20 80 /absente.html
+requête envoyée : 66 octets
+HTTP/1.1 404 Not Found
+Date: Thu, 26 Nov 2026 23:45:16 GMT
+Connection: close
+Content-type: text/html
+
+<HTML><HEAD><TITLE>404 Not Found</TITLE></HEAD>
+<BODY><H1>404 Not Found</H1>
+The requested URL was not found
+</BODY></HTML>
+code retour : 0
+
+=== 3. Couche 4 : le serveur web est arrêté, plus aucun programme n'écoute sur le port 80
+$ ping -c 1 -W 1 10.0.0.20
+64 bytes from 10.0.0.20: icmp_seq=1 ttl=63 time=1.44 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+$ bash http.sh 10.0.0.20 80 /
+http.sh: connect: Connection refused
+code retour : 1
+
+=== 4. Couche 3 : le PC n'a plus de passerelle
+$ ip route (sur le PC)
+192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.10 
+$ bash http.sh 10.0.0.20 80 /
+http.sh: connect: Network is unreachable
+code retour : 1
+
+=== 5. Couche 1 : le câble 1 est débranché côté routeur
+$ ip -br link show eth0 (sur le PC)
+eth0@if3         LOWERLAYERDOWN 02:00:00:00:00:10 <NO-CARRIER,BROADCAST,MULTICAST,UP> 
+$ bash http.sh 10.0.0.20 80 /
+http.sh: connect: No route to host
+code retour : 1

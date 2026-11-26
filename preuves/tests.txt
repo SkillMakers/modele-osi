@@ -1,0 +1,25 @@
+test_bourrage_ethernet_ignore (test_entetes.TestDecapsulation.test_bourrage_ethernet_ignore)
+Des zéros de bourrage après le paquet IP ne sont pas comptés comme données HTTP. ... ok
+test_donnees_http (test_entetes.TestDecapsulation.test_donnees_http)
+Couche 7 : il reste exactement la requête HTTP de 54 octets, et les tailles s'additionnent. ... ok
+test_en_tete_ip_incoherent (test_entetes.TestDecapsulation.test_en_tete_ip_incoherent)
+Une longueur totale IP de 0 (capture faite sur la machine qui envoie) est refusée, sans résultat faux. ... ok
+test_ethernet (test_entetes.TestDecapsulation.test_ethernet)
+Couche 2 : 14 octets, du PC vers le routeur, contenu IPv4. ... ok
+test_ip (test_entetes.TestDecapsulation.test_ip)
+Couche 3 : 20 octets, du PC au serveur (et non au routeur), TTL 64, contenu TCP. ... ok
+test_lecture_du_vidage (test_entetes.TestDecapsulation.test_lecture_du_vidage)
+Les 8 lignes du vidage hexadécimal donnent une trame de 120 octets. ... ok
+test_lecture_s_arrete_au_premier_vidage (test_entetes.TestDecapsulation.test_lecture_s_arrete_au_premier_vidage)
+Deux vidages à la suite (le décalage repart à 0x0000) : seul le premier est lu. ... ok
+test_paquet_qui_ne_contient_pas_de_tcp (test_entetes.TestDecapsulation.test_paquet_qui_ne_contient_pas_de_tcp)
+Un paquet UDP (protocole 17) est refusé par le décodeur TCP. ... ok
+test_tcp (test_entetes.TestDecapsulation.test_tcp)
+Couche 4 : 32 octets (20 + 12 d'options), vers le port 80. ... ok
+test_trame_qui_ne_contient_pas_d_ipv4 (test_entetes.TestDecapsulation.test_trame_qui_ne_contient_pas_d_ipv4)
+Une trame ARP (type 0x0806) est refusée : il n'y a pas de paquet IP à l'intérieur. ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK
